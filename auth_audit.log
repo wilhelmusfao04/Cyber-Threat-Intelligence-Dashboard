@@ -1,0 +1,16 @@
+2026-01-28 13:54:13,678 - WARNING - Failed login for user: wilemcakep@gmail.com from IP: 127.0.0.1 - User not found
+2026-01-28 13:55:56,830 - INFO - New user registered: jabba from IP: 127.0.0.1
+2026-01-28 13:56:10,267 - INFO - Successful login for user: wilemcakep@gmail.com from IP: 127.0.0.1
+2026-01-28 13:56:41,392 - INFO - User jabba logged out from IP: 127.0.0.1
+2026-01-28 13:57:31,578 - WARNING - Failed login for user: wilemcakep@gmail.com from IP: 127.0.0.1 - Invalid password
+2026-01-28 13:57:51,076 - INFO - Successful login for user: wilemcakep@gmail.com from IP: 127.0.0.1
+2026-01-28 14:08:47,602 - INFO - User jabba logged out from IP: 127.0.0.1
+2026-01-28 14:14:06,928 - INFO - Successful login for user: wilemcakep@gmail.com from IP: 127.0.0.1
+2026-01-28 14:33:47,629 - INFO - User jabba logged out from IP: 127.0.0.1
+2026-01-28 14:34:20,874 - INFO - Successful login for user: wilemcakep@gmail.com from IP: 127.0.0.1
+2026-01-28 14:41:01,625 - INFO - User jabba logged out from IP: 127.0.0.1
+2026-01-28 14:41:48,471 - INFO - Successful login for user: wilemcakep@gmail.com from IP: 127.0.0.1
+2026-01-28 15:19:55,904 - INFO - Successful login for user: wilemcakep@gmail.com from IP: 127.0.0.1
+2026-01-28 22:46:17,022 - INFO - Successful login for user: wilemcakep@gmail.com from IP: 127.0.0.1
+2026-01-28 22:52:05,412 - INFO - User jabba logged out from IP: 127.0.0.1
+2026-01-29 19:18:05,425 - INFO - Successful login for user: wilemcakep@gmail.com from IP: 127.0.0.1

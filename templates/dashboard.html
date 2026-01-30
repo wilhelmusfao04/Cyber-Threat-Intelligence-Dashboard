@@ -1,0 +1,1496 @@
+{% extends "base.html" %}
+
+{% block title %}Cyber Threat Dashboard - BCA{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Dashboard Specific Styles */
+    .dashboard-container {
+        max-width: 1600px;
+        margin: 0 auto;
+        padding: 0 var(--spacing-4);
+    }
+
+    .dashboard-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: var(--spacing-6);
+        flex-wrap: wrap;
+        gap: var(--spacing-4);
+    }
+
+    .header-left {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-4);
+    }
+
+    .header-right {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-3);
+    }
+
+    .time-range-selector {
+        display: flex;
+        background: var(--white);
+        border-radius: var(--radius-md);
+        padding: 4px;
+        border: 1px solid var(--gray-200);
+    }
+
+    .time-btn {
+        padding: 8px 16px;
+        border: none;
+        background: transparent;
+        cursor: pointer;
+        border-radius: var(--radius-sm);
+        font-size: var(--font-size-sm);
+        font-weight: 500;
+        color: var(--gray-600);
+        transition: all var(--transition-fast);
+    }
+
+    .time-btn.active {
+        background: var(--primary-color);
+        color: white;
+    }
+
+    .refresh-btn {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        background: var(--white);
+        border: 1px solid var(--gray-200);
+        border-radius: var(--radius-md);
+        cursor: pointer;
+        font-size: var(--font-size-sm);
+        color: var(--gray-700);
+        transition: all var(--transition-fast);
+    }
+
+    .refresh-btn:hover {
+        background: var(--gray-50);
+        border-color: var(--gray-300);
+    }
+
+    .live-indicator {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px;
+        background: #ecfdf5;
+        border-radius: var(--radius-full);
+        font-size: var(--font-size-sm);
+        color: #065f46;
+        font-weight: 500;
+    }
+
+    .live-dot {
+        width: 8px;
+        height: 8px;
+        background: #10b981;
+        border-radius: 50%;
+        animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+
+    /* Metrics Cards Row */
+    .metrics-row {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: var(--spacing-4);
+        margin-bottom: var(--spacing-6);
+    }
+
+    .metric-card {
+        background: var(--white);
+        border-radius: var(--radius-lg);
+        padding: var(--spacing-5);
+        border: 1px solid var(--gray-200);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .metric-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+    }
+
+    .metric-card.critical::before { background: #ef4444; }
+    .metric-card.high::before { background: #f97316; }
+    .metric-card.medium::before { background: #eab308; }
+    .metric-card.low::before { background: #22c55e; }
+    .metric-card.info::before { background: #3b82f6; }
+
+    .metric-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: var(--spacing-3);
+    }
+
+    .metric-title {
+        font-size: var(--font-size-sm);
+        color: var(--gray-500);
+        font-weight: 500;
+    }
+
+    .metric-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: var(--radius-md);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .metric-icon.critical { background: #fef2f2; color: #ef4444; }
+    .metric-icon.high { background: #fff7ed; color: #f97316; }
+    .metric-icon.medium { background: #fefce8; color: #eab308; }
+    .metric-icon.low { background: #f0fdf4; color: #22c55e; }
+    .metric-icon.info { background: #eff6ff; color: #3b82f6; }
+
+    .metric-value {
+        font-size: 32px;
+        font-weight: 700;
+        color: var(--gray-900);
+        line-height: 1;
+        margin-bottom: var(--spacing-2);
+    }
+
+    .metric-change {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: var(--font-size-sm);
+    }
+
+    .metric-change.up { color: #ef4444; }
+    .metric-change.down { color: #22c55e; }
+
+    /* Charts Grid */
+    .charts-grid {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: var(--spacing-6);
+        margin-bottom: var(--spacing-6);
+    }
+
+    .chart-card {
+        background: var(--white);
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--gray-200);
+        overflow: hidden;
+    }
+
+    .chart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: var(--spacing-5);
+        border-bottom: 1px solid var(--gray-100);
+    }
+
+    .chart-title {
+        font-size: var(--font-size-lg);
+        font-weight: 600;
+        color: var(--gray-800);
+    }
+
+    .chart-subtitle {
+        font-size: var(--font-size-sm);
+        color: var(--gray-500);
+        margin-top: 4px;
+    }
+
+    .chart-body {
+        padding: var(--spacing-5);
+    }
+
+    .chart-container {
+        position: relative;
+        height: 300px;
+    }
+
+    /* Threat Table */
+    .threats-section {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: var(--spacing-6);
+        margin-bottom: var(--spacing-6);
+    }
+
+    .threat-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .threat-table th {
+        text-align: left;
+        padding: var(--spacing-3) var(--spacing-4);
+        font-size: var(--font-size-sm);
+        font-weight: 600;
+        color: var(--gray-600);
+        background: var(--gray-50);
+        border-bottom: 1px solid var(--gray-200);
+    }
+
+    .threat-table td {
+        padding: var(--spacing-3) var(--spacing-4);
+        font-size: var(--font-size-sm);
+        border-bottom: 1px solid var(--gray-100);
+    }
+
+    .threat-table tr:hover {
+        background: var(--gray-50);
+    }
+
+    .severity-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 10px;
+        border-radius: var(--radius-full);
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .severity-critical { background: #fef2f2; color: #dc2626; }
+    .severity-high { background: #fff7ed; color: #ea580c; }
+    .severity-medium { background: #fefce8; color: #ca8a04; }
+    .severity-low { background: #f0fdf4; color: #16a34a; }
+
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: var(--radius-full);
+        font-size: 12px;
+        font-weight: 500;
+    }
+
+    .status-active { background: #fef2f2; color: #dc2626; }
+    .status-investigating { background: #fefce8; color: #ca8a04; }
+    .status-mitigated { background: #f0fdf4; color: #16a34a; }
+
+    /* Geographic Section */
+    .geo-section {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: var(--spacing-6);
+        margin-bottom: var(--spacing-6);
+    }
+
+    .attack-source {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-3);
+        padding: var(--spacing-3) 0;
+        border-bottom: 1px solid var(--gray-100);
+    }
+
+    .attack-source:last-child {
+        border-bottom: none;
+    }
+
+    .country-flag {
+        width: 32px;
+        height: 24px;
+        border-radius: 4px;
+        object-fit: cover;
+        border: 1px solid var(--gray-200);
+    }
+
+    .country-info {
+        flex: 1;
+    }
+
+    .country-name {
+        font-weight: 500;
+        color: var(--gray-800);
+        font-size: var(--font-size-sm);
+    }
+
+    .attack-count {
+        font-size: var(--font-size-xs);
+        color: var(--gray-500);
+    }
+
+    .attack-bar {
+        width: 80px;
+        height: 6px;
+        background: var(--gray-100);
+        border-radius: var(--radius-full);
+        overflow: hidden;
+    }
+
+    .attack-bar-fill {
+        height: 100%;
+        background: var(--error-color);
+        border-radius: var(--radius-full);
+    }
+
+    /* Risk Score Gauge */
+    .risk-gauge {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: var(--spacing-6);
+    }
+
+    .gauge-container {
+        position: relative;
+        width: 200px;
+        height: 100px;
+        margin-bottom: var(--spacing-4);
+    }
+
+    .gauge-value {
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 48px;
+        font-weight: 700;
+        color: var(--gray-900);
+    }
+
+    .gauge-label {
+        font-size: var(--font-size-lg);
+        font-weight: 600;
+        color: var(--warning-color);
+    }
+
+    /* Prediction Section */
+    .prediction-card {
+        background: linear-gradient(135deg, #1e3a5f 0%, #0f172a 100%);
+        color: white;
+        border-radius: var(--radius-lg);
+        padding: var(--spacing-6);
+    }
+
+    .prediction-header {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-3);
+        margin-bottom: var(--spacing-5);
+    }
+
+    .prediction-header h3 {
+        font-size: var(--font-size-xl);
+        font-weight: 600;
+    }
+
+    .ai-badge {
+        background: rgba(255,255,255,0.2);
+        padding: 4px 12px;
+        border-radius: var(--radius-full);
+        font-size: 12px;
+        font-weight: 500;
+    }
+
+    .prediction-item {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--spacing-4);
+        padding: var(--spacing-4);
+        background: rgba(255,255,255,0.1);
+        border-radius: var(--radius-md);
+        margin-bottom: var(--spacing-3);
+    }
+
+    .prediction-icon {
+        width: 40px;
+        height: 40px;
+        background: rgba(255,255,255,0.2);
+        border-radius: var(--radius-md);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .prediction-content h4 {
+        font-size: var(--font-size-base);
+        font-weight: 600;
+        margin-bottom: 4px;
+    }
+
+    .prediction-content p {
+        font-size: var(--font-size-sm);
+        opacity: 0.8;
+        line-height: 1.5;
+    }
+
+    .prediction-probability {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 8px;
+        font-size: var(--font-size-sm);
+    }
+
+    .probability-bar {
+        flex: 1;
+        height: 4px;
+        background: rgba(255,255,255,0.2);
+        border-radius: var(--radius-full);
+        overflow: hidden;
+    }
+
+    .probability-fill {
+        height: 100%;
+        background: #f97316;
+        border-radius: var(--radius-full);
+    }
+
+    /* Bottom Section */
+    .bottom-section {
+        display: grid;
+        grid-template-columns: 1fr 2fr;
+        gap: var(--spacing-6);
+    }
+
+    /* User Footer */
+    .user-footer {
+        margin-top: var(--spacing-6);
+        padding: var(--spacing-4);
+        background: var(--gray-50);
+        border-radius: var(--radius-lg);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .user-footer-info {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-3);
+    }
+
+    .user-avatar-footer {
+        width: 40px;
+        height: 40px;
+        background: var(--primary-color);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 600;
+        font-size: 14px;
+    }
+
+    /* Responsive */
+    @media (max-width: 1400px) {
+        .metrics-row {
+            grid-template-columns: repeat(3, 1fr);
+        }
+    }
+
+    @media (max-width: 1200px) {
+        .charts-grid,
+        .threats-section,
+        .geo-section {
+            grid-template-columns: 1fr;
+        }
+        
+        .bottom-section {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .metrics-row {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        
+        .dashboard-header {
+            flex-direction: column;
+        }
+        
+        .time-range-selector {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .header-right {
+            flex-wrap: wrap;
+            width: 100%;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .metrics-row {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <!-- Dashboard Header -->
+    <div class="dashboard-header">
+        <div class="header-left">
+            <div class="welcome-section">
+                <h1 class="dashboard-title">Cyber Threat Intelligence Dashboard</h1>
+                <p class="dashboard-subtitle">Real-time threat monitoring and forecasting for BCA Banking Infrastructure</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="live-indicator">
+                <span class="live-dot"></span>
+                Live Monitoring
+            </div>
+            <div class="time-range-selector">
+                <button class="time-btn" data-range="1h">1H</button>
+                <button class="time-btn" data-range="24h">24H</button>
+                <button class="time-btn active" data-range="7d">7D</button>
+                <button class="time-btn" data-range="30d">30D</button>
+                <button class="time-btn" data-range="90d">90D</button>
+            </div>
+            <button class="refresh-btn" onclick="refreshData()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M23 4v6h-6M1 20v-6h6"/>
+                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                </svg>
+                Refresh
+            </button>
+        </div>
+    </div>
+
+    <!-- Key Metrics Row -->
+    <div class="metrics-row">
+        <div class="metric-card critical">
+            <div class="metric-header">
+                <span class="metric-title">Critical Threats</span>
+                <div class="metric-icon critical">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                        <line x1="12" y1="9" x2="12" y2="13"/>
+                        <line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="metric-value" id="criticalThreats">23</div>
+            <div class="metric-change up">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+                    <polyline points="17 6 23 6 23 12"/>
+                </svg>
+                +15% from last week
+            </div>
+        </div>
+
+        <div class="metric-card high">
+            <div class="metric-header">
+                <span class="metric-title">High Severity</span>
+                <div class="metric-icon high">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="12" y1="8" x2="12" y2="12"/>
+                        <line x1="12" y1="16" x2="12.01" y2="16"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="metric-value" id="highThreats">156</div>
+            <div class="metric-change up">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+                    <polyline points="17 6 23 6 23 12"/>
+                </svg>
+                +8% from last week
+            </div>
+        </div>
+
+        <div class="metric-card medium">
+            <div class="metric-header">
+                <span class="metric-title">Blocked Attacks</span>
+                <div class="metric-icon medium">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="metric-value" id="blockedAttacks">12.4K</div>
+            <div class="metric-change down">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/>
+                    <polyline points="17 18 23 18 23 12"/>
+                </svg>
+                -3% from last week
+            </div>
+        </div>
+
+        <div class="metric-card low">
+            <div class="metric-header">
+                <span class="metric-title">Systems Protected</span>
+                <div class="metric-icon low">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+                        <line x1="8" y1="21" x2="16" y2="21"/>
+                        <line x1="12" y1="17" x2="12" y2="21"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="metric-value" id="systemsProtected">2,847</div>
+            <div class="metric-change down">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                99.9% uptime
+            </div>
+        </div>
+
+        <div class="metric-card info">
+            <div class="metric-header">
+                <span class="metric-title">Threat Intel Sources</span>
+                <div class="metric-icon info">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="metric-value" id="intelSources">47</div>
+            <div class="metric-change" style="color: var(--gray-500);">
+                Active feeds monitoring
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Charts Section -->
+    <div class="charts-grid">
+        <div class="chart-card">
+            <div class="chart-header">
+                <div>
+                    <h3 class="chart-title">Threat Trend Analysis</h3>
+                    <p class="chart-subtitle">Daily threat detection over time with severity breakdown</p>
+                </div>
+                <select id="trendChartType" style="padding: 8px 12px; border-radius: 6px; border: 1px solid var(--gray-200);">
+                    <option value="line">Line Chart</option>
+                    <option value="bar">Bar Chart</option>
+                </select>
+            </div>
+            <div class="chart-body">
+                <div class="chart-container">
+                    <canvas id="threatTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <div class="chart-header">
+                <div>
+                    <h3 class="chart-title">Attack Categories</h3>
+                    <p class="chart-subtitle">Distribution by attack type</p>
+                </div>
+            </div>
+            <div class="chart-body">
+                <div class="chart-container">
+                    <canvas id="attackCategoriesChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Threats & Alerts Section -->
+    <div class="threats-section">
+        <div class="chart-card">
+            <div class="chart-header">
+                <div>
+                    <h3 class="chart-title">Active Threat Alerts</h3>
+                    <p class="chart-subtitle">Recent security incidents requiring attention</p>
+                </div>
+                <span class="status-badge status-active">
+                    <span style="width:6px;height:6px;background:#dc2626;border-radius:50%;"></span>
+                    12 Active
+                </span>
+            </div>
+            <div class="chart-body" style="padding: 0;">
+                <table class="threat-table">
+                    <thead>
+                        <tr>
+                            <th>Threat ID</th>
+                            <th>Type</th>
+                            <th>Severity</th>
+                            <th>Target</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="threatTableBody">
+                        <tr>
+                            <td><code>THR-2026-0847</code></td>
+                            <td>SQL Injection</td>
+                            <td><span class="severity-badge severity-critical">Critical</span></td>
+                            <td>Payment Gateway</td>
+                            <td><span class="status-badge status-active">Active</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>THR-2026-0846</code></td>
+                            <td>DDoS Attack</td>
+                            <td><span class="severity-badge severity-high">High</span></td>
+                            <td>API Servers</td>
+                            <td><span class="status-badge status-investigating">Investigating</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>THR-2026-0845</code></td>
+                            <td>Phishing Campaign</td>
+                            <td><span class="severity-badge severity-high">High</span></td>
+                            <td>Customer Portal</td>
+                            <td><span class="status-badge status-mitigated">Mitigated</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>THR-2026-0844</code></td>
+                            <td>Brute Force</td>
+                            <td><span class="severity-badge severity-medium">Medium</span></td>
+                            <td>Admin Panel</td>
+                            <td><span class="status-badge status-active">Active</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>THR-2026-0843</code></td>
+                            <td>Malware Detection</td>
+                            <td><span class="severity-badge severity-critical">Critical</span></td>
+                            <td>ATM Network</td>
+                            <td><span class="status-badge status-investigating">Investigating</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <div class="chart-header">
+                <div>
+                    <h3 class="chart-title">Attack Vectors Timeline</h3>
+                    <p class="chart-subtitle">Hourly attack distribution by vector</p>
+                </div>
+            </div>
+            <div class="chart-body">
+                <div class="chart-container">
+                    <canvas id="attackVectorChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Geographic & Predictions Section -->
+    <div class="geo-section">
+        <div class="chart-card">
+            <div class="chart-header">
+                <div>
+                    <h3 class="chart-title">Top Attack Origins</h3>
+                    <p class="chart-subtitle">Geographic distribution of threats</p>
+                </div>
+            </div>
+            <div class="chart-body">
+                <div class="attack-source">
+                    <img src="https://flagcdn.com/w40/cn.png" alt="China" class="country-flag">
+                    <div class="country-info">
+                        <div class="country-name">China</div>
+                        <div class="attack-count">4,231 attacks</div>
+                    </div>
+                    <div class="attack-bar"><div class="attack-bar-fill" style="width: 100%"></div></div>
+                </div>
+                <div class="attack-source">
+                    <img src="https://flagcdn.com/w40/ru.png" alt="Russia" class="country-flag">
+                    <div class="country-info">
+                        <div class="country-name">Russia</div>
+                        <div class="attack-count">3,847 attacks</div>
+                    </div>
+                    <div class="attack-bar"><div class="attack-bar-fill" style="width: 91%"></div></div>
+                </div>
+                <div class="attack-source">
+                    <img src="https://flagcdn.com/w40/us.png" alt="United States" class="country-flag">
+                    <div class="country-info">
+                        <div class="country-name">United States</div>
+                        <div class="attack-count">2,156 attacks</div>
+                    </div>
+                    <div class="attack-bar"><div class="attack-bar-fill" style="width: 51%"></div></div>
+                </div>
+                <div class="attack-source">
+                    <img src="https://flagcdn.com/w40/kp.png" alt="North Korea" class="country-flag">
+                    <div class="country-info">
+                        <div class="country-name">North Korea</div>
+                        <div class="attack-count">1,892 attacks</div>
+                    </div>
+                    <div class="attack-bar"><div class="attack-bar-fill" style="width: 45%"></div></div>
+                </div>
+                <div class="attack-source">
+                    <img src="https://flagcdn.com/w40/ir.png" alt="Iran" class="country-flag">
+                    <div class="country-info">
+                        <div class="country-name">Iran</div>
+                        <div class="attack-count">1,234 attacks</div>
+                    </div>
+                    <div class="attack-bar"><div class="attack-bar-fill" style="width: 29%"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <div class="chart-header">
+                <div>
+                    <h3 class="chart-title">Banking Threat Risk Score</h3>
+                    <p class="chart-subtitle">Current risk assessment level</p>
+                </div>
+            </div>
+            <div class="chart-body">
+                <div class="risk-gauge">
+                    <div class="gauge-container">
+                        <canvas id="riskGaugeChart"></canvas>
+                    </div>
+                    <div class="gauge-label">ELEVATED RISK</div>
+                    <p style="color: var(--gray-500); font-size: 14px; text-align: center; margin-top: 8px;">
+                        Increased threat activity detected in financial sector
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <div class="chart-header">
+                <div>
+                    <h3 class="chart-title">Vulnerability Status</h3>
+                    <p class="chart-subtitle">System vulnerability overview</p>
+                </div>
+            </div>
+            <div class="chart-body">
+                <div class="chart-container" style="height: 200px;">
+                    <canvas id="vulnerabilityChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Predictions Section -->
+    <div class="bottom-section">
+        <div class="chart-card">
+            <div class="chart-header">
+                <div>
+                    <h3 class="chart-title">MITRE ATT&CK Coverage</h3>
+                    <p class="chart-subtitle">Tactics detection capability</p>
+                </div>
+            </div>
+            <div class="chart-body">
+                <div class="chart-container" style="height: 250px;">
+                    <canvas id="mitreChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="prediction-card">
+            <div class="prediction-header">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2a10 10 0 1 0 10 10H12V2z"/>
+                    <path d="M12 2a10 10 0 0 1 10 10"/>
+                    <circle cx="12" cy="12" r="6"/>
+                    <circle cx="12" cy="12" r="2"/>
+                </svg>
+                <h3>AI-Powered Threat Predictions</h3>
+                <span class="ai-badge">ML Model v3.2</span>
+            </div>
+
+            <div class="prediction-item">
+                <div class="prediction-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                    </svg>
+                </div>
+                <div class="prediction-content">
+                    <h4>Ransomware Campaign Likely</h4>
+                    <p>Indicators suggest coordinated ransomware targeting banking sector within 72 hours</p>
+                    <div class="prediction-probability">
+                        <span>Probability:</span>
+                        <div class="probability-bar"><div class="probability-fill" style="width: 78%"></div></div>
+                        <span>78%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="prediction-item">
+                <div class="prediction-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                    </svg>
+                </div>
+                <div class="prediction-content">
+                    <h4>DDoS Activity Spike Expected</h4>
+                    <p>Pattern analysis indicates potential DDoS amplification attacks on mobile banking APIs</p>
+                    <div class="prediction-probability">
+                        <span>Probability:</span>
+                        <div class="probability-bar"><div class="probability-fill" style="width: 65%"></div></div>
+                        <span>65%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="prediction-item">
+                <div class="prediction-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                </div>
+                <div class="prediction-content">
+                    <h4>Credential Stuffing Wave</h4>
+                    <p>Dark web chatter indicates stolen credentials may be used against financial institutions</p>
+                    <div class="prediction-probability">
+                        <span>Probability:</span>
+                        <div class="probability-bar"><div class="probability-fill" style="width: 54%"></div></div>
+                        <span>54%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Info Footer -->
+    <div class="user-footer">
+        <div class="user-footer-info">
+            <div class="user-avatar-footer">
+                {{ user.username[0].upper() }}
+            </div>
+            <div>
+                <div style="font-weight: 600; color: var(--gray-800);">{{ user.username }}</div>
+                <div style="font-size: 12px; color: var(--gray-500);">Security Analyst • Last login: {{ user.last_login.strftime('%b %d, %Y %I:%M %p') if user.last_login else 'First login' }}</div>
+            </div>
+        </div>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-secondary" style="padding: 8px 16px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                <polyline points="16 17 21 12 16 7"/>
+                <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+            Logout
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Chart.js Library -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<script>
+// Color palette
+const colors = {
+    critical: '#ef4444',
+    high: '#f97316',
+    medium: '#eab308',
+    low: '#22c55e',
+    info: '#3b82f6',
+    primary: '#4f46e5',
+    gray: '#64748b'
+};
+
+// Threat Trend Chart
+const threatTrendCtx = document.getElementById('threatTrendChart').getContext('2d');
+const threatTrendChart = new Chart(threatTrendCtx, {
+    type: 'line',
+    data: {
+        labels: ['Jan 21', 'Jan 22', 'Jan 23', 'Jan 24', 'Jan 25', 'Jan 26', 'Jan 27', 'Jan 28'],
+        datasets: [
+            {
+                label: 'Critical',
+                data: [12, 19, 15, 25, 22, 18, 29, 23],
+                borderColor: colors.critical,
+                backgroundColor: colors.critical + '20',
+                fill: true,
+                tension: 0.4
+            },
+            {
+                label: 'High',
+                data: [65, 78, 90, 81, 95, 110, 125, 156],
+                borderColor: colors.high,
+                backgroundColor: colors.high + '20',
+                fill: true,
+                tension: 0.4
+            },
+            {
+                label: 'Medium',
+                data: [120, 145, 132, 167, 178, 156, 189, 201],
+                borderColor: colors.medium,
+                backgroundColor: colors.medium + '20',
+                fill: true,
+                tension: 0.4
+            },
+            {
+                label: 'Low',
+                data: [230, 210, 245, 267, 234, 289, 256, 278],
+                borderColor: colors.low,
+                backgroundColor: colors.low + '20',
+                fill: true,
+                tension: 0.4
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+            mode: 'index',
+            intersect: false
+        },
+        plugins: {
+            legend: {
+                position: 'top',
+                labels: {
+                    usePointStyle: true,
+                    padding: 20
+                }
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                grid: {
+                    color: '#f1f5f9'
+                }
+            },
+            x: {
+                grid: {
+                    display: false
+                }
+            }
+        }
+    }
+});
+
+// Attack Categories Chart
+const attackCategoriesCtx = document.getElementById('attackCategoriesChart').getContext('2d');
+new Chart(attackCategoriesCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['Malware', 'Phishing', 'DDoS', 'SQL Injection', 'XSS', 'Brute Force', 'Other'],
+        datasets: [{
+            data: [28, 22, 18, 12, 8, 7, 5],
+            backgroundColor: [
+                colors.critical,
+                colors.high,
+                colors.medium,
+                colors.primary,
+                colors.info,
+                colors.low,
+                colors.gray
+            ],
+            borderWidth: 0
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '65%',
+        plugins: {
+            legend: {
+                position: 'right',
+                labels: {
+                    usePointStyle: true,
+                    padding: 15,
+                    font: {
+                        size: 12
+                    }
+                }
+            }
+        }
+    }
+});
+
+// Attack Vector Timeline Chart
+const attackVectorCtx = document.getElementById('attackVectorChart').getContext('2d');
+new Chart(attackVectorCtx, {
+    type: 'bar',
+    data: {
+        labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'],
+        datasets: [
+            {
+                label: 'Network',
+                data: [45, 32, 67, 89, 76, 54],
+                backgroundColor: colors.primary,
+                borderRadius: 4
+            },
+            {
+                label: 'Application',
+                data: [28, 45, 56, 78, 65, 43],
+                backgroundColor: colors.high,
+                borderRadius: 4
+            },
+            {
+                label: 'Endpoint',
+                data: [15, 23, 34, 45, 38, 28],
+                backgroundColor: colors.info,
+                borderRadius: 4
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'top',
+                labels: {
+                    usePointStyle: true,
+                    padding: 20
+                }
+            }
+        },
+        scales: {
+            x: {
+                stacked: true,
+                grid: {
+                    display: false
+                }
+            },
+            y: {
+                stacked: true,
+                grid: {
+                    color: '#f1f5f9'
+                }
+            }
+        }
+    }
+});
+
+// Risk Gauge Chart
+const riskGaugeCtx = document.getElementById('riskGaugeChart').getContext('2d');
+new Chart(riskGaugeCtx, {
+    type: 'doughnut',
+    data: {
+        datasets: [{
+            data: [72, 28],
+            backgroundColor: [colors.high, '#e2e8f0'],
+            borderWidth: 0
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        circumference: 180,
+        rotation: -90,
+        cutout: '75%',
+        plugins: {
+            legend: {
+                display: false
+            },
+            tooltip: {
+                enabled: false
+            }
+        }
+    },
+    plugins: [{
+        id: 'gaugeText',
+        afterDraw: (chart) => {
+            const { ctx, chartArea } = chart;
+            ctx.save();
+            ctx.font = 'bold 36px Inter, sans-serif';
+            ctx.fillStyle = '#1e293b';
+            ctx.textAlign = 'center';
+            ctx.fillText('72', chartArea.width / 2 + chartArea.left, chartArea.height - 10);
+            ctx.restore();
+        }
+    }]
+});
+
+// Vulnerability Chart
+const vulnerabilityCtx = document.getElementById('vulnerabilityChart').getContext('2d');
+new Chart(vulnerabilityCtx, {
+    type: 'bar',
+    data: {
+        labels: ['Critical', 'High', 'Medium', 'Low'],
+        datasets: [{
+            label: 'Open',
+            data: [8, 23, 45, 67],
+            backgroundColor: [colors.critical, colors.high, colors.medium, colors.low],
+            borderRadius: 6
+        }, {
+            label: 'Patched',
+            data: [42, 89, 156, 234],
+            backgroundColor: ['#fecaca', '#fed7aa', '#fef08a', '#bbf7d0'],
+            borderRadius: 6
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        indexAxis: 'y',
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    usePointStyle: true
+                }
+            }
+        },
+        scales: {
+            x: {
+                stacked: true,
+                grid: {
+                    display: false
+                }
+            },
+            y: {
+                stacked: true,
+                grid: {
+                    display: false
+                }
+            }
+        }
+    }
+});
+
+// MITRE ATT&CK Chart
+const mitreCtx = document.getElementById('mitreChart').getContext('2d');
+new Chart(mitreCtx, {
+    type: 'radar',
+    data: {
+        labels: ['Reconnaissance', 'Initial Access', 'Execution', 'Persistence', 'Privilege Escalation', 'Defense Evasion', 'Credential Access', 'Discovery', 'Lateral Movement', 'Collection', 'Exfiltration', 'Impact'],
+        datasets: [{
+            label: 'Detection Coverage',
+            data: [85, 92, 78, 88, 75, 82, 90, 95, 70, 85, 88, 92],
+            backgroundColor: colors.primary + '40',
+            borderColor: colors.primary,
+            borderWidth: 2,
+            pointBackgroundColor: colors.primary
+        }, {
+            label: 'Industry Average',
+            data: [65, 70, 60, 68, 55, 62, 72, 75, 50, 65, 68, 70],
+            backgroundColor: colors.gray + '20',
+            borderColor: colors.gray,
+            borderWidth: 2,
+            pointBackgroundColor: colors.gray
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    usePointStyle: true
+                }
+            }
+        },
+        scales: {
+            r: {
+                beginAtZero: true,
+                max: 100,
+                ticks: {
+                    stepSize: 20,
+                    display: false
+                },
+                grid: {
+                    color: '#e2e8f0'
+                },
+                pointLabels: {
+                    font: {
+                        size: 10
+                    }
+                }
+            }
+        }
+    }
+});
+
+// Time range selector
+document.querySelectorAll('.time-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        document.querySelectorAll('.time-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        // Fetch new data from API
+        fetchDashboardData();
+    });
+});
+
+// Chart type toggle
+document.getElementById('trendChartType').addEventListener('change', function() {
+    threatTrendChart.config.type = this.value;
+    threatTrendChart.update();
+});
+
+// Fetch dashboard data from API
+async function fetchDashboardData() {
+    try {
+        // Show loading state
+        const metrics = ['criticalThreats', 'highThreats', 'blockedAttacks', 'systemsProtected', 'intelSources'];
+        metrics.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.style.opacity = '0.5';
+        });
+        
+        const response = await fetch('/api/threats/dashboard');
+        const result = await response.json();
+        
+        if (result.success) {
+            updateDashboard(result.data);
+        }
+        
+        // Reset opacity
+        metrics.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.style.opacity = '1';
+        });
+    } catch (error) {
+        console.error('Error fetching dashboard data:', error);
+    }
+}
+
+// Update dashboard with API data
+function updateDashboard(data) {
+    // Update metrics
+    if (data.metrics) {
+        document.getElementById('criticalThreats').textContent = data.metrics.critical_threats || 23;
+        document.getElementById('highThreats').textContent = data.metrics.high_severity || 156;
+        document.getElementById('blockedAttacks').textContent = data.metrics.blocked_attacks || '12.4K';
+        document.getElementById('systemsProtected').textContent = (data.metrics.systems_monitored || 2847).toLocaleString();
+        document.getElementById('intelSources').textContent = data.metrics.active_feeds || 8;
+    }
+    
+    // Update threat trends chart
+    if (data.threat_trends) {
+        threatTrendChart.data.labels = data.threat_trends.labels;
+        threatTrendChart.data.datasets[0].data = data.threat_trends.datasets.critical;
+        threatTrendChart.data.datasets[1].data = data.threat_trends.datasets.high;
+        threatTrendChart.data.datasets[2].data = data.threat_trends.datasets.medium;
+        threatTrendChart.data.datasets[3].data = data.threat_trends.datasets.low;
+        threatTrendChart.update();
+    }
+    
+    // Update attack origins
+    if (data.attack_origins) {
+        updateAttackOrigins(data.attack_origins);
+    }
+    
+    // Update active threats table
+    if (data.active_threats) {
+        updateThreatTable(data.active_threats);
+    }
+    
+    // Update predictions
+    if (data.predictions) {
+        updatePredictions(data.predictions);
+    }
+    
+    // Update API source indicators
+    if (data.sources) {
+        updateSourceStatus(data.sources);
+    }
+    
+    console.log('Dashboard updated with data from:', Object.keys(data.sources || {}).filter(k => data.sources[k] === 'success').join(', ') || 'mock data');
+}
+
+// Update attack origins section
+function updateAttackOrigins(origins) {
+    const container = document.querySelector('.chart-card .chart-body');
+    if (!container || !origins.length) return;
+    
+    // Find the attack sources container
+    const attackSourceContainer = Array.from(document.querySelectorAll('.chart-body')).find(el => 
+        el.querySelector('.attack-source')
+    );
+    
+    if (attackSourceContainer) {
+        attackSourceContainer.innerHTML = origins.map(origin => `
+            <div class="attack-source">
+                <img src="https://flagcdn.com/w40/${origin.country_code}.png" alt="${origin.country_name}" class="country-flag" onerror="this.style.display='none'">
+                <div class="country-info">
+                    <div class="country-name">${origin.country_name}</div>
+                    <div class="attack-count">${origin.attack_count.toLocaleString()} attacks</div>
+                </div>
+                <div class="attack-bar"><div class="attack-bar-fill" style="width: ${origin.percentage}%"></div></div>
+            </div>
+        `).join('');
+    }
+}
+
+// Update threat table
+function updateThreatTable(threats) {
+    const tbody = document.getElementById('threatTableBody');
+    if (!tbody || !threats.length) return;
+    
+    tbody.innerHTML = threats.map(threat => {
+        const severityClass = threat.severity.toLowerCase();
+        const statusClass = threat.status.toLowerCase().replace(' ', '-');
+        return `
+            <tr>
+                <td><code>${threat.id}</code></td>
+                <td>${threat.type}</td>
+                <td><span class="severity-badge severity-${severityClass}">${threat.severity}</span></td>
+                <td>${threat.target}</td>
+                <td><span class="status-badge status-${statusClass}">${threat.status}</span></td>
+            </tr>
+        `;
+    }).join('');
+}
+
+// Update predictions
+function updatePredictions(predictions) {
+    const predictionItems = document.querySelectorAll('.prediction-item');
+    predictions.forEach((pred, index) => {
+        if (predictionItems[index]) {
+            const content = predictionItems[index].querySelector('.prediction-content');
+            if (content) {
+                content.querySelector('h4').textContent = pred.title;
+                content.querySelector('p').textContent = pred.description;
+                const probFill = content.querySelector('.probability-fill');
+                if (probFill) probFill.style.width = `${pred.probability}%`;
+                const probText = content.querySelectorAll('span');
+                if (probText[1]) probText[1].textContent = `${pred.probability}%`;
+            }
+        }
+    });
+}
+
+// Update API source status
+function updateSourceStatus(sources) {
+    const statusIndicator = document.querySelector('.live-indicator');
+    const activeCount = Object.values(sources).filter(s => s === 'success').length;
+    const totalCount = Object.keys(sources).length;
+    
+    if (statusIndicator && activeCount > 0) {
+        statusIndicator.innerHTML = `
+            <span class="live-dot"></span>
+            ${activeCount}/${totalCount} APIs Active
+        `;
+    }
+}
+
+// Refresh data function (manual)
+function refreshData() {
+    fetchDashboardData();
+}
+
+// Initial data fetch
+fetchDashboardData();
+
+// Auto-refresh every 60 seconds
+setInterval(fetchDashboardData, 60000);
+
+// Check API status
+async function checkApiStatus() {
+    try {
+        const response = await fetch('/api/threats/status');
+        const result = await response.json();
+        if (result.success) {
+            console.log('Threat Intelligence API Status:', result.data);
+        }
+    } catch (error) {
+        console.error('Error checking API status:', error);
+    }
+}
+
+// Check status on load
+checkApiStatus();
+</script>
+{% endblock %}
